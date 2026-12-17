@@ -58,7 +58,7 @@ def lookup_policies(question: str) -> dict:
         excerpts.append(
             {
                 'bodyText': content,
-                'docRef': _doc_ref_from_uri(s3_uri),
+                'docRef': str(metadata.get('doc_ref') or _doc_ref_from_uri(s3_uri)),
                 'sectionLabel': _section_label(metadata),
                 'relevance': round(score, 3),
             }
@@ -69,4 +69,4 @@ def lookup_policies(question: str) -> dict:
     if not excerpts or excerpts[0]['relevance'] < RELEVANCE_THRESHOLD:
         return {'outcome': 'no_relevant_docs'}
 
-    return {'outcome': 'ok', 'excerpts': excerpts[:3]}
+    return {'outcome': 'ok', 'excerpts': excerpts[:5]}

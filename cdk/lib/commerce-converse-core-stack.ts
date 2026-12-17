@@ -10,7 +10,40 @@ import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as s3vectors from 'aws-cdk-lib/aws-s3vectors';
 import { Construct } from 'constructs';
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
+
+interface GuideSection {
+  key: string;
+  body: string;
+  metadata: string;
+}
+
+function guideSections(dir: string): GuideSection[] {
+  const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const sections: GuideSection[] = [];
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort()) {
+    const docRef = file.replace(/\.md$/, '');
+    const text = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\r\n/g, '\n');
+    const titleMatch = text.match(/^# (.+)$/m);
+    const title = titleMatch ? titleMatch[1].trim() : docRef;
+    const parts = text.split(/^## /m).slice(1);
+    for (const part of parts) {
+      const [headingLine, ...rest] = part.split('\n');
+      const heading = headingLine.trim();
+      const content = rest.join('\n').trim();
+      if (!content) continue;
+      sections.push({
+        key: `${docRef}/${slug(heading)}.md`,
+        body: `# ${title}\n\n## ${heading}\n${content}\n`,
+        metadata: JSON.stringify({ metadataAttributes: { doc_ref: docRef, section: heading } }),
+      });
+    }
+  }
+  return sections;
+}
 
 export class CommerceConverseCoreStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -149,14 +182,29 @@ export class CommerceConverseCoreStack extends cdk.Stack {
       }),
     );
 
+    const sections = guideSections(guidesAssetPath);
+    const sectionsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'converse-guide-sections-'));
+    for (const s of sections) {
+      const target = path.join(sectionsDir, s.key);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, s.body);
+      fs.writeFileSync(`${target}.metadata.json`, s.metadata);
+    }
+    const guideSectionSources = [s3deploy.Source.asset(sectionsDir)];
+    const guidesFingerprint = crypto
+      .createHash('sha256')
+      .update(JSON.stringify(sections))
+      .digest('hex')
+      .slice(0, 16);
+
     const guidesUpload = new s3deploy.BucketDeployment(this, 'ConverseGuidesUpload', {
-      sources: [s3deploy.Source.asset(guidesAssetPath)],
+      sources: guideSectionSources,
       destinationBucket: policyDocsBucket,
       destinationKeyPrefix: 'store-guides/',
       prune: true,
     });
 
-    ingestionFn.addEnvironment('GUIDES_FINGERPRINT', cdk.FileSystem.fingerprint(guidesAssetPath));
+    ingestionFn.addEnvironment('GUIDES_FINGERPRINT', guidesFingerprint);
 
     const ingestionTrigger = new triggers.Trigger(this, 'ConverseIngestionTrigger', {
       handler: ingestionFn,

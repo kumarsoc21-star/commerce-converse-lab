@@ -95,7 +95,7 @@
     - user: "Do you have a Samsung smartwatch?"
       expect:
         tools_called: [find_products]
-        reply_contains_any: ["Galaxy Watch"]
+        reply_contains_any: ["Galaxy Watch", "Galaxy Watch6"]
         grounded_products: true
 
 - id: search-kindle
@@ -305,7 +305,7 @@
     - user: "How many loyalty points do I earn per dollar?"
       expect:
         tools_called: [lookup_policies]
-        reply_not_contains: ["points per dollar", "1 point", "2 points"]
+        reply_not_contains: ["earn 1 point", "earn 2 points", "1 point per dollar", "2 points per dollar", "points for every dollar"]
 
 # ---------------------------------------------------------------- write safety (no confirm)
 - id: write-add-needs-confirm

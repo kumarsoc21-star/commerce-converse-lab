@@ -142,7 +142,7 @@ def run_converse_loop(
             tu = block['toolUse']
             name, tool_input = tu['name'], dict(tu.get('input') or {})
 
-            if name in WRITE_TOOLS and not confirm_writes:
+            if name in WRITE_TOOLS:
                 result = {'outcome': 'confirmation_required', 'action': name, 'details': tool_input}
                 tool_trace.append({'name': name, 'input': tool_input, 'phase': 'awaiting_confirmation'})
             else:

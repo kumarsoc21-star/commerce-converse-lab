@@ -30,6 +30,25 @@ def test_place_in_cart_puts_line(mock_cart_fn, mock_get_line):
     table.put_item.assert_called_once()
 
 
+@patch('dynamo_store.get_catalog_line')
+def test_place_in_cart_refuses_out_of_stock_line(mock_get_line):
+    import dynamo_store as ds
+
+    mock_get_line.return_value = {
+        'itemSku': 'ACCS-005',
+        'displayName': 'Samsung 25W Super Fast Charger + Cable',
+        'unitPrice': 29.99,
+        'qtyAvailable': 0,
+        'blurb': '',
+        'thumbUrl': '',
+    }
+    table = MagicMock()
+    with patch.object(ds, '_cart', return_value=table):
+        out = ds.place_in_cart('shopper-1', 'ACCS-005', 1)
+    assert out['outcome'] == 'error' and 'out of stock' in out['detail']
+    table.put_item.assert_not_called()
+
+
 @patch('dynamo_store.read_cart')
 @patch('dynamo_store.get_catalog_line')
 @patch('dynamo_store._cart')

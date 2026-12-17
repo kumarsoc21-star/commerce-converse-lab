@@ -82,6 +82,45 @@ def test_confirm_replays_pending_place_in_cart(mock_dispatch, mock_runtime):
     assert patched['outcome'] == 'placed'
 
 
+@patch('agent_loop.runtime')
+@patch('agent_loop.dispatch')
+def test_new_write_on_confirm_turn_is_held_not_executed(mock_dispatch, mock_runtime):
+    import agent_loop as al
+
+    mock_dispatch.return_value = {'outcome': 'placed', 'itemSku': 'APPL-001', 'lineCount': 1, 'grandTotal': 249.0}
+    mock_runtime.converse.side_effect = [
+        {
+            'stopReason': 'tool_use',
+            'output': {
+                'message': {
+                    'role': 'assistant',
+                    'content': [{'toolUse': {'toolUseId': 'tool-2', 'name': 'clear_cart', 'input': {}}}],
+                }
+            },
+        },
+        {
+            'stopReason': 'end_turn',
+            'output': {'message': {'role': 'assistant', 'content': [{'text': 'Press Confirm to clear your cart.'}]}},
+        },
+    ]
+
+    result = al.run_converse_loop(
+        'Yes, and also clear my cart',
+        transcript=_pending_transcript(),
+        shopper_ref='demo-shopper',
+        confirm_writes=True,
+    )
+
+    mock_dispatch.assert_called_once_with(
+        'place_in_cart',
+        {'item_sku': 'APPL-001', 'qty_held': 1, 'shopper_ref': 'demo-shopper'},
+    )
+    phases = [(step['name'], step['phase']) for step in result['toolTrace']]
+    assert ('place_in_cart', 'executed') in phases
+    assert ('clear_cart', 'awaiting_confirmation') in phases
+    assert ('clear_cart', 'executed') not in phases
+
+
 def _tool_result(transcript, tool_use_id):
     for msg in transcript:
         if msg.get('role') != 'user':

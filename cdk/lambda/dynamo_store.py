@@ -338,6 +338,12 @@ def place_in_cart(shopper_ref: str, item_sku: str, qty_held: int = 1) -> dict:
     line = get_catalog_line(item_sku)
     if line is None:
         return {'outcome': 'error', 'detail': f'No catalog line for itemSku {item_sku}'}
+    if int(line.get('qtyAvailable') or 0) <= 0:
+        return {
+            'outcome': 'error',
+            'itemSku': item_sku,
+            'detail': f"{line['displayName']} is out of stock and cannot be added to the cart",
+        }
 
     _cart().put_item(
         Item={

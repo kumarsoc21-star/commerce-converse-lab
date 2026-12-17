@@ -20,6 +20,9 @@ TOOL_CONFIG = {
                     'gift cards, accessories, smart home), set dept_label to that category. '
                     'For brand accessories (e.g. Samsung accessories), use dept_label Accessories '
                     'with the brand in keywords — not dept_label Samsung. '
+                    'Brand gift cards live in their brand department: the Apple Gift Card is in Apple and '
+                    'the Samsung Gift Card is in Samsung, not in Gift Cards. For "Samsung gift card" use '
+                    'dept_label Samsung with keywords "gift card". '
                     'Also supports price range, stock filter, and keywords.'
                 ),
                 'inputSchema': {
@@ -42,7 +45,10 @@ TOOL_CONFIG = {
                             'keywords': {
                                 'type': 'string',
                                 'description': (
-                                    'Optional extra terms matched against title, blurb, and department.'
+                                    'Optional extra terms matched literally against title, blurb, and '
+                                    'department. Use short nouns that appear in product names, such as '
+                                    "'watch', 'charger', 'buds', 'case', 'tablet', or 'gift card'. Do not use "
+                                    "compound or generic words like 'smartwatch', 'earbuds', or 'gadget'."
                                 ),
                             },
                         },
