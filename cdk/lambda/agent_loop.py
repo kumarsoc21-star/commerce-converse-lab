@@ -15,8 +15,12 @@ SYSTEM_PROMPT = (
     'Write plain friendly prose — no markdown blockquotes and no docRef in the reply; the UI lists sources below. '
     'If lookup_policies returns kb_pending or no excerpts, say you lack that information and offer open_support_case. '
     'When the shopper asks to remove or empty cart items, call read_cart first to resolve itemSku. '
-    'Before place_in_cart, remove_from_cart, clear_cart, or open_support_case, confirm details. '
-    'Write tools need confirmWrites=true on the next request. Keep replies concise.'
+    'For cart changes and support cases, call place_in_cart, remove_from_cart, clear_cart, or '
+    'open_support_case directly as soon as you know the item or the issue. The system holds every '
+    'such call for the shopper to approve with the Confirm button, so never ask "should I?" in plain '
+    'text first. When a tool returns confirmation_required, say what will happen and ask the shopper '
+    'to press Confirm. Never claim a change is done unless the tool result says so. '
+    'If the shopper declines or changes their mind, do not call the write tool again. Keep replies concise.'
 )
 
 

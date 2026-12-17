@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            cdk/lambda/requirements-dev.txt
+            evals/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r cdk/lambda/requirements-dev.txt -r evals/requirements.txt
+
+      - name: Lambda unit tests
+        working-directory: cdk/lambda
+        run: python -m pytest tests -q
+
+      - name: Eval harness tests
+        run: python -m pytest evals/tests -q
