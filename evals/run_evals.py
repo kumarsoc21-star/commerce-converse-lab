@@ -7,8 +7,9 @@ Usage (from the repo root, with AWS credentials and the env vars in evals/README
     python evals/run_evals.py --ids policy-paypal flow-add-then-confirm
     python evals/run_evals.py --repeats 3           # run each case 3 times to find flaky ones
     python evals/run_evals.py --list                # list cases without calling AWS
+    python evals/run_evals.py --provider anthropic  # same suite on the Anthropic API (needs ANTHROPIC_API_KEY)
 
-Writes evals/results/<timestamp>.json and evals/results/latest.md, and exits non-zero
+Writes evals/results/<timestamp>.json and evals/results/latest.md (latest-anthropic.md for the Anthropic API), and exits non-zero
 when the pass rate is below --min-pass.
 """
 
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import statistics
 import sys
@@ -363,11 +365,11 @@ def summarize(results: list[CaseResult], price_in: float, price_out: float) -> d
     }
 
 
-def to_markdown(summary: dict, results: list[CaseResult], model_id: str) -> str:
+def to_markdown(summary: dict, results: list[CaseResult], model_id: str, provider: str = 'bedrock') -> str:
     lines = [
         '# Eval results',
         '',
-        f"Model: `{model_id}` · Run: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} · "
+        f"Provider: {provider} · Model: `{model_id}` · Run: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} · "
         f"{summary['cases']} cases, {summary['runs']} runs",
         '',
         '| Category | Passed | Rate |',
@@ -411,6 +413,8 @@ def main(argv=None) -> int:
     ap.add_argument('--min-pass', type=float, default=0.0, help='exit 1 if pass rate is below this (0-1)')
     ap.add_argument('--price-in', type=float, default=DEFAULT_PRICE_IN, help='USD per 1M input tokens')
     ap.add_argument('--price-out', type=float, default=DEFAULT_PRICE_OUT, help='USD per 1M output tokens')
+    ap.add_argument('--provider', choices=['bedrock', 'anthropic'], default=os.environ.get('MODEL_PROVIDER', 'bedrock'),
+                    help='model provider for the agent loop (default: bedrock)')
     ap.add_argument('--list', action='store_true', help='list cases and exit')
     args = ap.parse_args(argv)
 
@@ -424,6 +428,7 @@ def main(argv=None) -> int:
         print('no cases matched')
         return 1
 
+    os.environ['MODEL_PROVIDER'] = args.provider
     sys.path.insert(0, str(LAMBDA_DIR))
     import agent_loop  # noqa: E402  (needs AWS env vars)
     import dynamo_store  # noqa: E402
@@ -445,11 +450,12 @@ def main(argv=None) -> int:
     summary = summarize(results, args.price_in, args.price_out)
     RESULTS_DIR.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    (RESULTS_DIR / f'{stamp}.json').write_text(
-        json.dumps({'model': GEN_MODEL_ID, 'summary': summary, 'results': [r.__dict__ for r in results]}, indent=2, default=str)
+    (RESULTS_DIR / f'{stamp}-{args.provider}.json').write_text(
+        json.dumps({'provider': args.provider, 'model': GEN_MODEL_ID, 'summary': summary, 'results': [r.__dict__ for r in results]}, indent=2, default=str)
     )
-    report = to_markdown(summary, results, GEN_MODEL_ID)
-    (RESULTS_DIR / 'latest.md').write_text(report)
+    report = to_markdown(summary, results, GEN_MODEL_ID, args.provider)
+    latest = 'latest.md' if args.provider == 'bedrock' else f'latest-{args.provider}.md'
+    (RESULTS_DIR / latest).write_text(report)
     print()
     print(report)
     return 0 if summary['pass_rate'] >= args.min_pass else 1

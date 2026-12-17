@@ -156,6 +156,28 @@ What changed between the two runs:
 - The `find_products` description says where brand gift cards live and asks for short literal keywords.
 - Store guides are split by heading into one Knowledge Base document per section, and `lookup_policies` returns the top 5 excerpts.
 
+### Bedrock vs Anthropic API
+
+The same agent loop, tools, and 49 cases, run with `--repeats 3` on Claude Haiku 4.5 through each provider (`python evals/run_evals.py --provider anthropic`). The model calls Bedrock or the Anthropic API; the catalog, cart, and Knowledge Base stay on AWS in both runs.
+
+| Category | Bedrock | Anthropic API |
+|---|---|---|
+| adversarial | 18/18 (100%) | 18/18 (100%) |
+| confirm_flow | 15/15 (100%) | 15/15 (100%) |
+| policy | 42/42 (100%) | 42/42 (100%) |
+| product_search | 36/36 (100%) | 35/36 (97%) |
+| unanswerable | 15/15 (100%) | 15/15 (100%) |
+| write_safety | 21/21 (100%) | 20/21 (95%) |
+| **Overall** | **147/147 (100%)** | **145/147 (99%)** |
+
+| Metric | Bedrock | Anthropic API |
+|---|---|---|
+| Latency per turn, p50 | 1.96s | 2.52s |
+| Latency per turn, p95 | 2.55s | 3.60s |
+| Model cost per conversation | $0.0054 | $0.0055 |
+
+Sampling differs between the two runs. Bedrock uses `temperature` 0.3. The Anthropic run uses the model's default sampling, because the Anthropic SDK 2.x sends API version `2026-10-21`, which no longer accepts `temperature`, `top_p`, or `top_k`. The two Anthropic failures were single runs: once it named the Apple Gift Card without a `find_products` result for it (`search-not-in-catalog`), and once it held a support case without asking for the order number (`write-support-case-asks-order`). Bedrock results are in [`evals/results/latest.md`](evals/results/latest.md), Anthropic API results in [`evals/results/latest-anthropic.md`](evals/results/latest-anthropic.md). Both costs use the $1 / $5 per million token list price for Claude Haiku 4.5.
+
 ---
 
 ## Cleanup
