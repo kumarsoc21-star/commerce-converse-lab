@@ -12,6 +12,7 @@ SYSTEM_PROMPT = (
     'Recommend only returned catalog lines. '
     'The UI renders listings as cards, so keep replies short — highlight one or two picks. '
     'For policy questions, call lookup_policies and answer only from returned excerpts. '
+    'Answer policy questions with lookup_policies before asking for order details. '
     'Write plain friendly prose — no markdown blockquotes and no docRef in the reply; the UI lists sources below. '
     'If lookup_policies returns kb_pending or no excerpts, say you lack that information and offer open_support_case. '
     'When the shopper asks to remove or empty cart items, call read_cart first to resolve itemSku. '

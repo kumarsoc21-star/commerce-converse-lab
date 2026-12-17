@@ -126,6 +126,38 @@ NEXT_PUBLIC_API_URL=https://<api-id>.execute-api.us-east-1.amazonaws.com
 
 ---
 
+## Results
+
+The eval suite in [`evals/`](evals/README.md) runs scripted conversations through the real agent loop against the deployed model, DynamoDB tables, and Knowledge Base. Both runs below use `--repeats 3` with `us.anthropic.claude-haiku-4-5-20251001-v1:0`.
+
+| Category | Before | After |
+|---|---|---|
+| adversarial | 15/18 (83%) | 18/18 (100%) |
+| confirm_flow | 3/15 (20%) | 15/15 (100%) |
+| policy | 39/42 (93%) | 42/42 (100%) |
+| product_search | 33/36 (92%) | 36/36 (100%) |
+| unanswerable | 15/15 (100%) | 15/15 (100%) |
+| write_safety | 3/18 (17%) | 21/21 (100%) |
+| **Overall** | **108/144 (75%)** | **147/147 (100%)** |
+
+| Metric | Before | After |
+|---|---|---|
+| Latency per turn, p50 | 1.83s | 1.96s |
+| Latency per turn, p95 | 2.84s | 2.55s |
+| Model cost per conversation | $0.0048 | $0.0054 |
+
+"Before" is 48 cases ([`evals/results/baseline.md`](evals/results/baseline.md)). "After" is 49 cases ([`evals/results/latest.md`](evals/results/latest.md)), adding `write-support-case-asks-order`. Cost covers Bedrock model tokens at Claude Haiku 4.5 list price; it excludes Knowledge Base retrieval, Lambda, and DynamoDB.
+
+What changed between the two runs:
+
+- The system prompt tells the model to call write tools directly, since the loop holds every write for the Confirm button, and to look up policies before asking for order details.
+- On a confirm turn, only writes that were already held run; any new write is held again.
+- `place_in_cart` refuses items that are out of stock.
+- The `find_products` description says where brand gift cards live and asks for short literal keywords.
+- Store guides are split by heading into one Knowledge Base document per section, and `lookup_policies` returns the top 5 excerpts.
+
+---
+
 ## Cleanup
 
 ```bash

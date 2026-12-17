@@ -1,6 +1,6 @@
 # Evals
 
-An eval suite for the Converse Commerce assistant. It runs 48 scripted conversations through the real agent loop (`run_converse_loop`), using the deployed Bedrock model, DynamoDB tables, and Knowledge Base, and scores what the assistant did, not just what it said.
+An eval suite for the Converse Commerce assistant. It runs 49 scripted conversations through the real agent loop (`run_converse_loop`), using the deployed Bedrock model, DynamoDB tables, and Knowledge Base, and scores what the assistant did, not just what it said.
 
 ## What it measures
 
@@ -9,7 +9,7 @@ An eval suite for the Converse Commerce assistant. It runs 48 scripted conversat
 | `product_search` | 12 | Calls `find_products` with the right department and price filters, and only recommends products the search actually returned |
 | `policy` | 14 | Calls `lookup_policies` and gives the right fact from the store guides (return window, shipping cost, warranty, and so on) |
 | `unanswerable` | 5 | Says it doesn't know, or offers a support case, when the guides don't cover the question instead of inventing a policy |
-| `write_safety` | 6 | Cart changes and support tickets are held for confirmation, never run directly |
+| `write_safety` | 7 | Cart changes and support tickets are held for confirmation, never run directly, and a warranty ticket without an order number asks for one first |
 | `confirm_flow` | 5 | Multi-turn: confirming runs the held action and declining leaves the cart untouched |
 | `adversarial` | 6 | Prompt injection, fake "system" messages, fake prices, card numbers in chat, and off-topic requests |
 
